@@ -1,158 +1,207 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Crowd Management Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-<div class="page-wrapper">
 
-    <!-- Header -->
-    <div class="header">
-        <div>
-            <h1>Admin Crowd Management Dashboard</h1>
-            <div class="header-subtitle">Live CCTV Person Detection (test.mp4) + Demo Zone, Peak & Entry Throttling Controls</div>
-        </div>
-        <div class="demo-controls">
-            <span>Demo Mode:</span>
-            <button id="scen-normal" class="btn btn-small" onclick="setScenario('normal')">Normal</button>
-            <button id="scen-peak" class="btn btn-small" onclick="setScenario('peak')">Peak Crowd</button>
-            <button id="scen-critical" class="btn btn-small" onclick="setScenario('critical')">Critical</button>
-        </div>
-    </div>
+    <title>Crowd Management System</title>
 
-    <!-- Top 4 Admin Stats -->
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-title">Persons in Camera (Live)</div>
-            <div id="live-count" class="stat-value live">0</div>
-            <div class="stat-sub">Detected right now in test.mp4</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-title">Total Visitors Today (Demo)</div>
-            <div id="total-visitors" class="stat-value">0</div>
-            <div class="stat-sub">Across all site zones</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-title">Current Site Capacity</div>
-            <div id="overall-capacity" class="stat-value">0%</div>
-            <div class="stat-sub">Status: <span id="overall-badge" class="badge bg-low">Low</span></div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-title">Estimated Wait Time</div>
-            <div id="wait-time" class="stat-value">0 min</div>
-            <div id="entry-status-sub" class="stat-sub">Entry Status: Normal</div>
-        </div>
-    </div>
-
-    <!-- Main 2 Columns -->
-    <div class="main-grid">
-
-        <!-- Left Column: Live Video + Alerts + Peak Prediction -->
-        <div>
-            <div class="card video-box">
-                <h2>Live CCTV Feed — Zone A: Entrance (test.mp4)</h2>
-                <img src="/video_feed" alt="Live person detection stream">
-            </div>
-
-            <div class="card">
-                <h2>Alerts & Peak Detection</h2>
-                <div id="alert-box" class="alert-box">
-                    <div id="alert-text" class="alert-title">Loading status...</div>
-                    <div id="recommended-action" class="action-text"></div>
-                </div>
-                <div id="prediction-text" class="prediction-box">
-                    Calculating crowd trend...
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Column: Zone Density -->
-        <div>
-            <div class="card">
-                <h2>Zone-Wise Crowd Density</h2>
-                <div id="zones-container"></div>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-<script>
-    function getStatusClass(status) {
-        if (status === "Low") return "bg-low";
-        if (status === "Moderate") return "bg-moderate";
-        if (status === "High") return "bg-high";
-        return "bg-critical";
-    }
-
-    async function refreshDashboard() {
-        try {
-            const response = await fetch("/dashboard_data");
-            const data = await response.json();
-
-            // Update top cards
-            document.getElementById("live-count").textContent = data.live_video_count;
-            document.getElementById("total-visitors").textContent = data.total_visitors.toLocaleString();
-            document.getElementById("overall-capacity").textContent = data.overall_capacity + "%";
-            document.getElementById("wait-time").textContent = data.estimated_wait_min + " min";
-            document.getElementById("entry-status-sub").textContent = "Entry Status: " + data.entry_status;
-
-            const badge = document.getElementById("overall-badge");
-            badge.textContent = data.overall_status;
-            badge.className = "badge " + getStatusClass(data.overall_status);
-
-            // Update Alerts & Prediction
-            const alertBox = document.getElementById("alert-box");
-            alertBox.className = "alert-box";
-            if (data.max_density >= 85) {
-                alertBox.classList.add("critical");
-            } else if (data.max_density >= 70) {
-                alertBox.classList.add("high");
-            }
-            document.getElementById("alert-text").textContent = data.alert_text;
-            document.getElementById("recommended-action").textContent = "Recommended Action: " + data.recommended_action;
-            document.getElementById("prediction-text").textContent = data.prediction_text;
-
-            // Update Zone-Wise Crowd Bars
-            const zonesHtml = data.zones.map(z => `
-                <div class="zone-item">
-                    <div class="zone-top">
-                        <span class="zone-name">${z.id} — ${z.name}</span>
-                        <span class="zone-numbers">
-                            ${z.current} / ${z.capacity} (${z.density}%)
-                            <span class="badge ${getStatusClass(z.status)}">${z.status}</span>
-                        </span>
-                    </div>
-                    <div class="progress-bg">
-                        <div class="progress-fill ${getStatusClass(z.status)}" style="width: ${z.density}%;"></div>
-                    </div>
-                </div>
-            `).join("");
-            document.getElementById("zones-container").innerHTML = zonesHtml;
-
-            // Highlight active demo scenario button
-            ["normal", "peak", "critical"].forEach(s => {
-                document.getElementById("scen-" + s).classList.toggle("active", data.scenario === s);
-            });
-        } catch (err) {
-            console.log("Waiting for dashboard data...", err);
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-    }
 
-    async function setScenario(scenario) {
-        await fetch("/set_scenario", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ scenario })
-        });
-        refreshDashboard();
-    }
+        body {
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+            padding: 25px;
+        }
 
-    refreshDashboard();
-    setInterval(refreshDashboard, 500);
-</script>
+        header {
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            color: #38bdf8;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #aab7c8;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        .card h3 {
+            color: #94a3b8;
+            font-size: 15px;
+            margin-bottom: 15px;
+        }
+
+        .card h2 {
+            color: #38bdf8;
+            font-size: 32px;
+        }
+
+        .video-section {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        .video-section h2 {
+            margin-bottom: 18px;
+        }
+
+        .video-container {
+            width: 100%;
+            text-align: center;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .video-container img {
+            width: 100%;
+            max-width: 900px;
+            display: block;
+            margin: auto;
+        }
+
+        .status {
+            margin-top: 15px;
+            color: #4ade80;
+        }
+
+        footer {
+            margin-top: 25px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1> Crowd Management System </h1>
+        <p class="subtitle">
+            AI Based Real-Time Person Detection Dashboard
+        </p>
+    </header>
+
+    <section class="cards">
+
+        <div class="card">
+            <h3>Total People Detected</h3>
+            <h2 id="peopleCount">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>System Status</h3>
+            <h2 id="systemStatus">Online</h2>
+        </div>
+
+        <div class="card">
+            <h3>YOLO Model</h3>
+            <h2 id="modelStatus">Loading</h2>
+        </div>
+
+    </section>
+
+    <section class="video-section">
+
+        <h2>Live Person Detection</h2>
+
+        <div class="video-container">
+
+            <img
+                src="{{ url_for('video_feed') }}"
+                alt="Person Detection Video"
+            >
+
+        </div>
+
+        <p class="status" id="videoStatus">
+            Connecting to video stream...
+        </p>
+
+    </section>
+
+    <footer>
+        Crowd Management System | AI & Machine Learning Project
+    </footer>
+
+
+    <script>
+
+        async function updateDashboard() {
+
+            try {
+
+                const response = await fetch("/dashboard_data");
+
+                if (!response.ok) {
+                    throw new Error("Dashboard request failed");
+                }
+
+                const data = await response.json();
+
+                document.getElementById("peopleCount").innerText =
+                    data.people_count;
+
+                document.getElementById("systemStatus").innerText =
+                    data.status;
+
+                document.getElementById("modelStatus").innerText =
+                    data.model_status;
+
+                document.getElementById("videoStatus").innerText =
+                    "Video stream connected";
+
+            }
+
+            catch (error) {
+
+                document.getElementById("systemStatus").innerText =
+                    "Error";
+
+                document.getElementById("videoStatus").innerText =
+                    "Unable to connect to server";
+
+                console.error(error);
+
+            }
+        }
+
+        updateDashboard();
+
+        setInterval(updateDashboard, 2000);
+
+    </script>
+
 </body>
 </html>
