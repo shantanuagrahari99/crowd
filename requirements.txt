@@ -1,5 +1,8 @@
 
-Flask>=3.0
-gunicorn>=22.0
-ultralytics>=8.3
-opencv-python-headless>=4.10
+Flask
+gunicorn
+ultralytics
+opencv-python-headless
+flask
+opencv-python
+ultralytics
